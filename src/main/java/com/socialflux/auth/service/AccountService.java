@@ -36,7 +36,7 @@ public class AccountService {
 
     private static final Duration EMAIL_TOKEN_TTL_VERIFY = Duration.ofHours(48);
     private static final Duration EMAIL_TOKEN_TTL_RESET = Duration.ofHours(1);
-    private static final String GENERIC_LOGIN_ERROR = "E-mail ou senha incorretos";
+    private static final String GENERIC_LOGIN_ERROR = "E-mail/username ou senha incorretos";
 
     private final AccountRepository accounts;
     private final EmailTokenRepository emailTokens;
@@ -155,14 +155,15 @@ public class AccountService {
 
     // --------------------------------------------------------------------- login
 
-    public Account authenticate(String rawEmail, String password, ClientInfo client) {
-        String email = normalizeEmail(rawEmail);
-        String accountIpKey = "login:" + email + "|" + client.ip();
+    /** Login por e-mail ou por username (quem tem "@" é e-mail; o username nunca contém "@"). */
+    public Account authenticate(String rawLogin, String password, ClientInfo client) {
+        String login = normalizeEmail(rawLogin);
+        String accountIpKey = "login:" + login + "|" + client.ip();
         String ipKey = "login-ip:" + client.ip();
         rateLimiter.assertBelow(accountIpKey, properties.rateLimit().maxFailuresPerAccountIp());
         rateLimiter.assertBelow(ipKey, properties.rateLimit().maxFailuresPerIp());
 
-        Account account = accounts.findByEmail(email).orElse(null);
+        Account account = findForLogin(login);
         boolean ok;
         if (account == null || !account.isActive()) {
             passwords.spendTime(password == null ? "" : password);
@@ -191,6 +192,14 @@ public class AccountService {
             audit.record(saved.getId(), "LOGIN_SUCCESS", client, null);
             return saved;
         });
+    }
+
+    private Account findForLogin(String login) {
+        if (login.contains("@")) {
+            return accounts.findByEmail(login).orElse(null);
+        }
+        // O username é do profile_service; se ele estiver fora do ar o login responde 503 (sem contar como falha de senha).
+        return profiles.findAccountIdByUsername(login).flatMap(accounts::findById).orElse(null);
     }
 
     // -------------------------------------------------------------------- senha

@@ -117,6 +117,18 @@ public class TestSupportConfig {
             profiles.remove(accountId);
         }
 
+        public volatile boolean lookupUnavailable;   // -> 503 na busca por username
+
+        @Override
+        public java.util.Optional<UUID> findAccountIdByUsername(String username) {
+            if (lookupUnavailable) {
+                throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "profile_unavailable", "indisponível");
+            }
+            return profiles.entrySet().stream()
+                    .filter(e -> e.getValue().username().equals(username))
+                    .map(Map.Entry::getKey).findFirst();
+        }
+
         public boolean has(UUID accountId) {
             return profiles.containsKey(accountId);
         }

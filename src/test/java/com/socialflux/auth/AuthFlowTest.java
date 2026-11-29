@@ -221,6 +221,46 @@ class AuthFlowTest extends AbstractIntegrationTest {
     }
 
     @Test
+    void loginAcceptsTheUsernameAsWellAsTheEmail() {
+        String email = uniqueEmail();
+        String username = uniqueUsername();
+        assertThat(api().post("/auth/register", ApiClient.registerJson(email, username, PASSWORD), new Jar()).status())
+                .isEqualTo(201);
+
+        // Por username (campo novo "login", maiúsculas e espaços são normalizados) e por e-mail (campo antigo "email")
+        Response byUsername = api().post("/auth/login",
+                "{\"login\":\" %s \",\"senha\":\"%s\"}".formatted(username.toUpperCase(), PASSWORD), new Jar());
+        assertThat(byUsername.status()).as(byUsername.body()).isEqualTo(200);
+        assertThat(byUsername.obj("account").get("email")).isEqualTo(email);
+        assertThat(login(email, PASSWORD)).isNotNull();
+
+        // Erros uniformes: senha errada, username inexistente e e-mail inexistente respondem igual
+        Response wrongPassword = api().post("/auth/login",
+                "{\"login\":\"%s\",\"senha\":\"senha-errada-123\"}".formatted(username), null);
+        Response unknownUsername = api().post("/auth/login",
+                "{\"login\":\"%s\",\"senha\":\"senha-errada-123\"}".formatted(uniqueUsername()), null);
+        assertThat(wrongPassword.status()).isEqualTo(401);
+        assertThat(unknownUsername.status()).isEqualTo(401);
+        assertThat(unknownUsername.json().get("mensagem")).isEqualTo(wrongPassword.json().get("mensagem"));
+    }
+
+    @Test
+    void usernameLoginIsUnavailableWhenTheProfileServiceIsDown() {
+        String username = uniqueUsername();
+        assertThat(api().post("/auth/register", ApiClient.registerJson(uniqueEmail(), username, PASSWORD), new Jar()).status())
+                .isEqualTo(201);
+        profiles.lookupUnavailable = true;
+        try {
+            Response down = api().post("/auth/login",
+                    "{\"login\":\"%s\",\"senha\":\"%s\"}".formatted(username, PASSWORD), null);
+            assertThat(down.status()).isEqualTo(503);
+            assertThat(down.json().get("codigo")).isEqualTo("profile_unavailable");
+        } finally {
+            profiles.lookupUnavailable = false;
+        }
+    }
+
+    @Test
     void loginErrorsAreUniformAndRateLimited() {
         String email = uniqueEmail();
         register(email);
