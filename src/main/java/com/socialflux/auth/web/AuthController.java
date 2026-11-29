@@ -65,7 +65,7 @@ public class AuthController {
     @PostMapping("/login")
     AuthResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
         ClientInfo client = ClientInfo.from(request);
-        Account account = accounts.authenticate(body.email(), body.senha(), client);
+        Account account = accounts.authenticate(body.login(), body.senha(), client);
         IssuedSession session = tokens.startSession(account, client);
         cookies.write(response, session);
         return authResponse(account, session);

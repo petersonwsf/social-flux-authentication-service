@@ -17,6 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.net.http.HttpClient;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -75,6 +76,27 @@ public class ProfileClient implements ProfilePort {
                         response.bodyTo(String.class))));
         if (result.status() / 100 != 2) {
             throw translate(result);
+        }
+    }
+
+    @Override
+    public Optional<UUID> findAccountIdByUsername(String username) {
+        Result result = call(() -> client.get().uri("/internal/profiles/by-username/{username}", username)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + tokens.forProfileService())
+                .exchange((request, response) -> new Result(response.getStatusCode().value(),
+                        response.bodyTo(String.class))));
+        if (result.status() == HttpStatus.NOT_FOUND.value()) {
+            return Optional.empty();
+        }
+        if (result.status() / 100 != 2) {
+            log.warn("profile_service respondeu {} na busca de username", result.status());
+            throw unavailable();
+        }
+        try {
+            return Optional.of(UUID.fromString(mapper.readTree(result.body()).path("id").asString("")));
+        } catch (RuntimeException e) {
+            log.warn("Resposta inválida do profile_service na busca de username");
+            throw unavailable();
         }
     }
 

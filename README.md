@@ -15,7 +15,7 @@ Plano completo: [`../docs/plano-dominio-identidade-servico-proprio.md`](../docs/
 | Cookies | `HttpOnly`; acesso: `Path=/`, `SameSite=Lax`; refresh: `Path=/auth`, `SameSite=Strict`. Em produção: `__Host-at` / `__Secure-rt` + `Secure` |
 | Revogação | `token_version` por conta (logout geral, troca/reset de senha, exclusão) verificada no gateway; memória só pelo tempo de vida do token |
 | Senhas | Argon2id; hashes BCrypt importados (`{bcrypt}…`) continuam válidos e sobem para Argon2id no próximo login |
-| Limite de tentativas | 5 falhas/15 min por **e-mail+IP** (não bloqueia a conta da vítima) e 50 por IP; mensagem de erro uniforme |
+| Limite de tentativas | 5 falhas/15 min por **e-mail ou username + IP** (não bloqueia a conta da vítima) e 50 por IP; mensagem de erro uniforme |
 | CSRF | `SameSite` + checagem de `Origin`/`Sec-Fetch-Site` em métodos não seguros |
 | Chaves | Variáveis de ambiente; JWKS em `/.well-known/jwks.json` (chave atual + anteriores, para rotação) |
 
@@ -24,7 +24,7 @@ Plano completo: [`../docs/plano-dominio-identidade-servico-proprio.md`](../docs/
 | Rota | Método | Descrição |
 | --- | --- | --- |
 | `/auth/register` | POST | Cadastro (mesmos campos do formulário atual): valida e-mail/senha, **cria o perfil no `profile_service`** com o mesmo UUID e publica `account.registered.v1`; define cookies |
-| `/auth/login` | POST | Login → `{ account: {accountId, email, emailVerified}, expiresAt, renewAt }` + cookies |
+| `/auth/login` | POST | Login por **e-mail ou username** (`{ login, senha }`; `email` segue aceito como apelido de `login`; quem tem `@` é e-mail). O username é resolvido no `profile_service` (`503 profile_unavailable` se ele estiver fora do ar). Erro uniforme `401` → `{ account: {accountId, email, emailVerified}, expiresAt, renewAt }` + cookies |
 | `/auth/refresh` | POST | Renova a sessão (cookie `rt`) → `{ expiresAt, renewAt }` |
 | `/auth/logout` · `/auth/logout-all` | POST | Encerra esta sessão / todas |
 | `/auth/me` | GET | **Só identidade** da conta (mesmo formato do login). O perfil vem de `GET /api/usuarios/me` (profile_service) |

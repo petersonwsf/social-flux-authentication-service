@@ -92,8 +92,8 @@ fica pendente). `AccountService` grava `account.registered.v1` e `account.delete
 
 | Arquivo | O que representa |
 | --- | --- |
-| `ProfilePort.java` | Porta para o profile_service: criar perfil (idempotente) e descartar perfil pendente (compensação) |
-| `ProfileClient.java` | Implementação HTTP (`PUT`/`DELETE /internal/profiles/{uuid}`) com timeouts curtos; repassa erros 4xx com o mesmo código e converte indisponibilidade em `503 profile_unavailable` |
+| `ProfilePort.java` | Porta para o profile_service: criar perfil (idempotente), descartar perfil pendente (compensação) e resolver username → id da conta (login por username) |
+| `ProfileClient.java` | Implementação HTTP (`PUT`/`DELETE /internal/profiles/{uuid}` e `GET /internal/profiles/by-username/{username}`) com timeouts curtos; repassa erros 4xx com o mesmo código e converte indisponibilidade em `503 profile_unavailable` |
 | `ServiceTokenIssuer.java` | Emite o token de serviço (JWT RS256 de 5 min, `sub=svc:authentication-service`, `aud=profile-service`, `scope` explícito), com reutilização enquanto válido |
 | `NewProfile.java` | Dados de perfil informados no cadastro (username, nome, telefone, sexo, nascimento) |
 | `ProfileCreated.java` | Resposta da criação: se o perfil foi criado agora (a chamada é idempotente) |

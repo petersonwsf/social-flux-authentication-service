@@ -1,5 +1,6 @@
 package com.socialflux.auth.web;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -22,8 +23,9 @@ public final class Dtos {
             @NotNull(message = "Informe a data de nascimento") LocalDate data_nascimento) {
     }
 
+    /** {@code login} é o e-mail ou o username; {@code email} segue aceito como apelido (compatibilidade). */
     public record LoginRequest(
-            @NotBlank(message = "Preencha o campo de email") @Size(max = 254) String email,
+            @JsonAlias("email") @NotBlank(message = "Preencha o campo de email ou username") @Size(max = 254) String login,
             @NotBlank(message = "Preencha o campo de senha") @Size(max = 128) String senha) {
     }
 

@@ -14,4 +14,10 @@ public interface ProfilePort {
 
     /** Compensação do cadastro: remove um perfil que ainda não foi confirmado. Idempotente. */
     void discard(UUID accountId);
+
+    /**
+     * Resolve um username (já normalizado) para o id da conta, para o login por username. Vazio se não existir.
+     * Indisponibilidade do perfil vira {@code 503 profile_unavailable}.
+     */
+    java.util.Optional<UUID> findAccountIdByUsername(String username);
 }
